@@ -1942,7 +1942,15 @@ class LoggerScreen(Screen):
             self._save_session()
 
         context = f"{self.session.station_callsign} · {self.session.active_park_ref}"
-        self.app.push_screen(ScratchpadModal(self.session.scratchpad, context), callback=_on_closed)
+        self.app.push_screen(
+            ScratchpadModal(
+                self.session.scratchpad,
+                context,
+                get_callsign=lambda: self.query_one("#f-callsign", Input).value,
+                get_freq=lambda: self.query_one("#f-freq", Input).value,
+            ),
+            callback=_on_closed,
+        )
 
     def action_settings(self) -> None:
         from potatui.screens.settings import SettingsScreen

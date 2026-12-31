@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -1388,6 +1389,8 @@ class ScratchpadModal(ModalScreen[str | None]):
     """Per-activation free-form notepad."""
 
     BINDINGS = [
+        Binding("f2", "insert_call", "Insert call"),
+        Binding("f3", "insert_freq", "Insert freq"),
         Binding("escape", "save_close", "Save & close"),
         Binding("ctrl+s", "save_close", "Save & close"),
     ]
@@ -1421,9 +1424,17 @@ class ScratchpadModal(ModalScreen[str | None]):
     }
     """
 
-    def __init__(self, initial_text: str, context: str = "") -> None:
+    def __init__(
+        self,
+        initial_text: str,
+        context: str = "",
+        get_callsign: Callable[[], str] | None = None,
+        get_freq: Callable[[], str] | None = None,
+    ) -> None:
         super().__init__()
         self._initial_text = initial_text
+        self._get_callsign = get_callsign
+        self._get_freq = get_freq
         # NB: do not name this `_context` — that shadows Textual's internal
         # MessagePump._context() context manager and hangs the app.
         self._title = f"Scratchpad — {context}" if context else "Scratchpad"
@@ -1432,10 +1443,25 @@ class ScratchpadModal(ModalScreen[str | None]):
         with Container(id="scratch-box"):
             yield Static(self._title, id="scratch-title")
             yield TextArea(self._initial_text, id="scratch-area")
-            yield Static("Esc or Ctrl+S — save & close", id="scratch-hint")
+            yield Static(
+                "F2 insert call · F3 insert freq · Esc or Ctrl+S — save & close",
+                id="scratch-hint",
+            )
 
     def on_mount(self) -> None:
         self.query_one("#scratch-area", TextArea).focus()
+
+    def _insert(self, getter: Callable[[], str] | None) -> None:
+        text = getter().strip() if getter else ""
+        if not text:
+            return
+        self.query_one("#scratch-area", TextArea).insert(text)
+
+    def action_insert_call(self) -> None:
+        self._insert(self._get_callsign)
+
+    def action_insert_freq(self) -> None:
+        self._insert(self._get_freq)
 
     def action_save_close(self) -> None:
         self.dismiss(self.query_one("#scratch-area", TextArea).text)

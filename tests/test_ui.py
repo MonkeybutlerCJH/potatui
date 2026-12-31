@@ -594,3 +594,114 @@ class TestScratchpadLogger:
     def test_f9_in_reserved_keys(self):
         from potatui.commands import RESERVED_KEYS
         assert "f9" in RESERVED_KEYS
+
+
+class TestScratchpadInsertShortcuts:
+    def _run(self, modal, action):
+        from textual.app import App, ComposeResult
+        from textual.widgets import Static
+
+        class _TestApp(App):
+            CSS = ""
+
+            def compose(self) -> ComposeResult:
+                yield Static("")
+
+            def on_mount(self) -> None:
+                self.push_screen(modal)
+
+        async def run():
+            async with _TestApp().run_test(size=(120, 40)) as pilot:
+                await pilot.pause(0.2)
+                await action(pilot)
+                await pilot.pause(0.1)
+
+        return _run_async(run())
+
+    def test_f2_inserts_call_at_cursor(self):
+        from textual.widgets import TextArea
+        from potatui.screens.logger_modals import ScratchpadModal
+
+        async def action(pilot):
+            area = pilot.app.screen.query_one("#scratch-area", TextArea)
+            area.text = "heard  now"
+            area.cursor_location = (0, 6)
+            await pilot.press("f2")
+            assert area.text == "heard W1AW now"
+
+        self._run(ScratchpadModal("", get_callsign=lambda: "W1AW"), action)
+
+    def test_f3_inserts_freq_at_cursor(self):
+        from textual.widgets import TextArea
+        from potatui.screens.logger_modals import ScratchpadModal
+
+        async def action(pilot):
+            area = pilot.app.screen.query_one("#scratch-area", TextArea)
+            area.text = "on  listening"
+            area.cursor_location = (0, 3)
+            await pilot.press("f3")
+            assert area.text == "on 14225.0 listening"
+
+        self._run(ScratchpadModal("", get_freq=lambda: "14225.0"), action)
+
+    def test_f2_with_empty_call_is_noop(self):
+        from textual.widgets import TextArea
+        from potatui.screens.logger_modals import ScratchpadModal
+
+        async def action(pilot):
+            area = pilot.app.screen.query_one("#scratch-area", TextArea)
+            area.text = "existing"
+            await pilot.press("f2")
+            assert area.text == "existing"
+
+        self._run(ScratchpadModal("", get_callsign=lambda: "   "), action)
+
+    def test_logger_passes_live_call_and_freq(self, tmp_path):
+        from textual.widgets import Input, TextArea
+        from potatui.screens.logger_modals import ScratchpadModal
+
+        session_holder = {}
+
+        async def run():
+            from datetime import datetime
+            from textual.app import App, ComposeResult
+            from textual.widgets import Static
+            from potatui.screens.logger import LoggerScreen
+            from potatui.session import Session
+
+            session = Session(
+                operator="W1AW", station_callsign="W1AW", park_refs=["US-1234"],
+                active_park_ref="US-1234", grid="FN31", rig="IC-7300",
+                antenna="EFHW", power_w=100, start_time=datetime.utcnow(),
+            )
+            config = Config()
+            config.offline_mode = True
+            config.log_dir = str(tmp_path)
+            session_holder["session"] = session
+
+            class _TestApp(App):
+                CSS = ""
+
+                def compose(self) -> ComposeResult:
+                    yield Static("")
+
+                def on_mount(self) -> None:
+                    self.logger = LoggerScreen(session, config, {"US-1234": "Test Park"})
+                    self.push_screen(self.logger)
+
+            app = _TestApp()
+            async with app.run_test(size=(160, 50)) as pilot:
+                await pilot.pause(0.2)
+                logger = app.logger
+                logger.query_one("#f-callsign", Input).value = "K1ABC"
+                logger.query_one("#f-freq", Input).value = "7074.0"
+                await pilot.pause(0.1)
+                await pilot.press("f9")
+                await pilot.pause(0.1)
+                assert isinstance(pilot.app.screen, ScratchpadModal)
+                await pilot.press("f2")
+                await pilot.press("f3")
+                area = pilot.app.screen.query_one("#scratch-area", TextArea)
+                assert area.text == "K1ABC7074.0"
+
+        _run_async(run())

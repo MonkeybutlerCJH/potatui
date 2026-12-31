@@ -125,7 +125,7 @@ potatui/
                    EditQSOModal, SessionSummaryModal, ConfirmModal, QrzLogModal,
                    FlrigStatusModal, SelfSpotModal, SetFreqModal,
                    ChangeOperatorModal, WawaModal, SolarWeatherModal, P2pSpotModal,
-                   ScratchpadModal (per-activation notes, F9)
+                   ScratchpadModal (per-activation notes, F9; F2 inserts callsign, F3 inserts freq)
     spots.py       Live POTA spots browser
     commander.py   CommanderModal — fire and configure CAT/console/CW command slots (F7)
                    Module-level helpers: `_apply_cut(rst)` (9→N cut numbers, first digit preserved),
