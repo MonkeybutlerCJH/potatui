@@ -57,6 +57,7 @@ class Session:
     power_w: int
     start_time: datetime
     my_state: str = ""   # MY_STATE for ADIF (required when park spans multiple states)
+    scratchpad: str = ""
     qsos: list[QSO] = field(default_factory=list)
 
     # Runtime state (not serialized)
@@ -159,6 +160,7 @@ class Session:
             "power_w": self.power_w,
             "start_time": self.start_time.isoformat(),
             "my_state": self.my_state,
+            "scratchpad": self.scratchpad,
             "qsos": [q.to_dict() for q in self.qsos],
         }
 
@@ -172,6 +174,7 @@ class Session:
         d["start_time"] = datetime.fromisoformat(d["start_time"])
         d["qsos"] = [QSO.from_dict(q) for q in d.get("qsos", [])]
         d.setdefault("my_state", "")
+        d.setdefault("scratchpad", "")
         d.setdefault("station_callsign", d["operator"])
         return cls(**d)
 

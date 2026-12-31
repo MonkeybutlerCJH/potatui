@@ -165,3 +165,24 @@ class TestQSORoundTrip:
         ts = datetime(2026, 3, 14, 23, 59, 59)
         q = make_qso(timestamp_utc=ts)
         assert QSO.from_dict(q.to_dict()).timestamp_utc == ts
+
+
+class TestSessionScratchpad:
+    def test_defaults_to_empty_string(self):
+        assert make_session().scratchpad == ""
+
+    def test_to_dict_includes_scratchpad(self):
+        s = make_session()
+        s.scratchpad = "K1ABC 14225 listening"
+        assert s.to_dict()["scratchpad"] == "K1ABC 14225 listening"
+
+    def test_round_trip_preserves_scratchpad(self):
+        s = make_session()
+        s.scratchpad = "line one\n\nline three\n"
+        restored = Session.from_dict(s.to_dict())
+        assert restored.scratchpad == "line one\n\nline three\n"
+
+    def test_missing_scratchpad_key_defaults_to_empty(self):
+        d = make_session().to_dict()
+        del d["scratchpad"]
+        assert Session.from_dict(d).scratchpad == ""
