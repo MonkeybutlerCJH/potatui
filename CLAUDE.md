@@ -124,7 +124,8 @@ potatui/
     logger_modals.py  All modal dialogs used by the logger: ModePickerModal,
                    EditQSOModal, SessionSummaryModal, ConfirmModal, QrzLogModal,
                    FlrigStatusModal, SelfSpotModal, SetFreqModal,
-                   ChangeOperatorModal, WawaModal, SolarWeatherModal, P2pSpotModal
+                   ChangeOperatorModal, WawaModal, SolarWeatherModal, P2pSpotModal,
+                   ScratchpadModal (per-activation notes, F9)
     spots.py       Live POTA spots browser
     commander.py   CommanderModal — fire and configure CAT/console/CW command slots (F7)
                    Module-level helpers: `_apply_cut(rst)` (9→N cut numbers, first digit preserved),
@@ -165,6 +166,7 @@ Created automatically on first launch. Sectioned TOML format:
 - Each QSO is appended to `.adi` immediately on log
 - Full ADIF rewrite on QSO edit or delete
 - Session JSON is overwritten on every change
+- `Session.scratchpad` holds the per-activation F9 scratchpad notes; stored in the session JSON, restored on resume, not exported to ADIF
 - Files saved to `config.log_dir_path / YYYYMMDD-CALL-PARKREF.{adi,json}`. Default log dir is `~/Documents/potatui-logs` (Windows/macOS) or `~/potatui-logs` (Linux). User-configurable via `log_dir` in config.
 
 ## QSO Dataclass Fields
@@ -215,6 +217,7 @@ Fields: Callsign, Park Ref(s), Grid Square, Power (W), Rig, Antenna, Your State 
 | F6       | Self-spot dialog                          |
 | F7       | Commander (CAT / console command slots)   |
 | F8       | Settings editor                           |
+| F9       | Scratchpad (per-activation notes)         |
 | F10      | End session                               |
 | Ctrl+N   | Toggle offline mode                       |
 | Ctrl+O   | Change operator                           |
