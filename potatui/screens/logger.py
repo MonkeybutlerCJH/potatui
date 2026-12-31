@@ -110,6 +110,7 @@ class LoggerScreen(Screen):
         Binding("f6", "self_spot", "Self-Spot"),
         Binding("f7", "commander", "Commander"),
         Binding("f8", "settings", "Settings"),
+        Binding("f9", "scratchpad", "Scratchpad"),
         Binding("f10", "end_session", "End Session"),
         Binding("ctrl+o", "change_operator", "Operator"),
         Binding("ctrl+n", "toggle_offline", "Offline Mode", show=False),
@@ -1930,6 +1931,18 @@ class LoggerScreen(Screen):
     def action_commander(self) -> None:
         from potatui.screens.commander import CommanderModal
         self.app.push_screen(CommanderModal(self._cmd_config, self.flrig, self._get_macro_context))
+
+    def action_scratchpad(self) -> None:
+        from potatui.screens.logger_modals import ScratchpadModal
+
+        def _on_closed(text: str | None) -> None:
+            if text is None:
+                return
+            self.session.scratchpad = text
+            self._save_session()
+
+        context = f"{self.session.station_callsign} · {self.session.active_park_ref}"
+        self.app.push_screen(ScratchpadModal(self.session.scratchpad, context), callback=_on_closed)
 
     def action_settings(self) -> None:
         from potatui.screens.settings import SettingsScreen

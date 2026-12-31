@@ -517,3 +517,80 @@ class TestScratchpadModal:
             await pilot.press("ctrl+s")
 
         assert self._run_modal(ScratchpadModal("old note"), action) == ""
+
+
+# ---------------------------------------------------------------------------
+# ScratchpadLogger — F9 wiring
+# ---------------------------------------------------------------------------
+
+class TestScratchpadLogger:
+    def _make_app(self, tmp_path, scratchpad=""):
+        from datetime import datetime
+        from textual.app import App, ComposeResult
+        from textual.widgets import Static
+        from potatui.screens.logger import LoggerScreen
+        from potatui.session import Session
+
+        session = Session(
+            operator="W1AW", station_callsign="W1AW", park_refs=["US-1234"],
+            active_park_ref="US-1234", grid="FN31", rig="IC-7300",
+            antenna="EFHW", power_w=100, start_time=datetime.utcnow(),
+            scratchpad=scratchpad,
+        )
+        config = Config()
+        config.offline_mode = True
+        config.log_dir = str(tmp_path)
+
+        class _TestApp(App):
+            CSS = ""
+
+            def compose(self) -> ComposeResult:
+                yield Static("")
+
+            def on_mount(self) -> None:
+                self.logger = LoggerScreen(session, config, {"US-1234": "Test Park"})
+                self.push_screen(self.logger)
+
+        return _TestApp(), session
+
+    def test_f9_opens_modal_and_saves_scratchpad(self, tmp_path):
+        import json
+        from pathlib import Path
+        from textual.widgets import TextArea
+        from potatui.screens.logger_modals import ScratchpadModal
+
+        async def run():
+            app, session = self._make_app(tmp_path)
+            async with app.run_test(size=(160, 50)) as pilot:
+                await pilot.pause(0.2)
+                await pilot.press("f9")
+                await pilot.pause(0.1)
+                assert isinstance(pilot.app.screen, ScratchpadModal)
+                pilot.app.screen.query_one("#scratch-area", TextArea).text = "K1ABC 14225"
+                await pilot.press("escape")
+                await pilot.pause(0.1)
+                assert session.scratchpad == "K1ABC 14225"
+                data = json.loads(Path(app.logger._json_path).read_text())
+                assert data["scratchpad"] == "K1ABC 14225"
+
+        _run_async(run())
+
+    def test_resumed_session_prefills_scratchpad(self, tmp_path):
+        from textual.widgets import TextArea
+        from potatui.screens.logger_modals import ScratchpadModal
+
+        async def run():
+            app, _session = self._make_app(tmp_path, scratchpad="saved note")
+            async with app.run_test(size=(160, 50)) as pilot:
+                await pilot.pause(0.2)
+                await pilot.press("f9")
+                await pilot.pause(0.1)
+                assert isinstance(pilot.app.screen, ScratchpadModal)
+                area = pilot.app.screen.query_one("#scratch-area", TextArea)
+                assert area.text == "saved note"
+
+        _run_async(run())
+
+    def test_f9_in_reserved_keys(self):
+        from potatui.commands import RESERVED_KEYS
+        assert "f9" in RESERVED_KEYS
