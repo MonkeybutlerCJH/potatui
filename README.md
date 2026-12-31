@@ -21,6 +21,7 @@ A terminal user interface (TUI) for logging Parks on the Air (POTA) activations.
 - **Rig mode translations** — every rig labels its modes differently (CW-U, CW-L, PKTUSB, USB-D…). The mode translation editor (Settings → flrig section) lets you map your rig's mode strings to Potatui's canonical modes in both directions. Click "Fetch from flrig" to auto-populate from the rig's own mode list.
 - **WSJT-X integration** — automatic QSO ingestion from WSJT-X via UDP. Logged FT8/FT4 QSOs appear in your session with full callsign lookup and ADIF export, no manual entry needed.
 - **Commander** — fire CAT commands, console commands, or CW macros via configurable slots with custom labels and keyboard shortcuts. Open the full panel with F7.
+- **Scratchpad** — press F9 for a quick plain-text notepad tied to the current activation. Notes are saved in the session JSON and restored when you resume the session. Inside the scratchpad, F2 inserts the current callsign field, F3 the current frequency, and F4 the current UTC time/date at the cursor.
 - **Resume activations** — on launch, pick any previous session to continue from where you left off.
 - **ADIF export** — every QSO is appended to an ADIF file immediately. Full rewrite on edit, delete, or session end. Ready to upload to pota.app.
 - **Multi-park and multi-op support** — enter multiple park refs at setup (e.g. `US-1234,US-5678`). Change operator callsign mid-activation (Ctrl+O) for club or guest-op scenarios; station and operator callsigns are tracked separately in the ADIF.
@@ -250,6 +251,7 @@ W1AW | US-1234 Gifford Pinchot NF | 14:32z | 14225.0 kHz  20M  SSB | ● QSOs: 4
 | F6         | Self-spot dialog                                               |
 | F7         | Commander panel (CAT and console command slots)                |
 | F8         | Settings editor                                                |
+| F9         | Scratchpad — per-activation notes                              |
 | F10        | End session — rewrites full ADIF and exits                     |
 | Ctrl+N     | Toggle offline mode (skips all internet calls)                 |
 | Ctrl+O     | Change operator callsign                                       |
@@ -261,6 +263,19 @@ W1AW | US-1234 Gifford Pinchot NF | 14:32z | 14225.0 kHz  20M  SSB | ● QSOs: 4
 | Escape     | Return focus to Callsign field from QSO table                  |
 
 Plus any custom shortcuts you've assigned to Commander slots.
+
+### Scratchpad (F9)
+
+Press **F9** in the logger to open a simple text editor for notes about the current activation — callsigns heard, frequencies to check, reminders. The text is saved with the session JSON and comes back when you resume that activation. It is not exported to ADIF.
+
+Inside the scratchpad:
+
+| Key       | Action                                              |
+|-----------|-----------------------------------------------------|
+| F2        | Insert the current Callsign field text at cursor    |
+| F3        | Insert the current Frequency field text at cursor   |
+| F4        | Insert current UTC date/time (`YYYY-MM-DD HH:MMZ`)  |
+| Escape / Ctrl+S | Save and close                                |
 
 ### Changing frequency mid-activation
 
