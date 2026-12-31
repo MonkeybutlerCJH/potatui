@@ -446,3 +446,74 @@ class TestSettingsScreenPreservesTheme:
                 assert result.theme == "gruvbox"
 
         _run_async(run())
+
+
+# ---------------------------------------------------------------------------
+# ScratchpadModal
+# ---------------------------------------------------------------------------
+
+class TestScratchpadModal:
+    def _run_modal(self, modal, action):
+        from textual.app import App, ComposeResult
+        from textual.widgets import Static
+
+        class _TestApp(App):
+            CSS = ""
+
+            def __init__(self):
+                super().__init__()
+                self.result = "UNSET"
+
+            def compose(self) -> ComposeResult:
+                yield Static("")
+
+            def on_mount(self) -> None:
+                self.push_screen(modal, callback=self._got)
+
+            def _got(self, value):
+                self.result = value
+
+        async def run():
+            async with _TestApp().run_test(size=(120, 40)) as pilot:
+                await pilot.pause(0.2)
+                await action(pilot)
+                await pilot.pause(0.1)
+                return pilot.app.result
+
+        return _run_async(run())
+
+    def test_prefills_textarea_and_title(self):
+        from textual.widgets import Static, TextArea
+        from potatui.screens.logger_modals import ScratchpadModal
+
+        modal = ScratchpadModal("existing note", "W1AW · US-1234")
+
+        async def action(pilot):
+            area = pilot.app.screen.query_one("#scratch-area", TextArea)
+            assert area.text == "existing note"
+            title = pilot.app.screen.query_one("#scratch-title", Static)
+            assert "W1AW" in str(title.render())
+            assert "US-1234" in str(title.render())
+            pilot.app.screen.dismiss(None)
+
+        assert self._run_modal(modal, action) is None
+
+    def test_escape_dismisses_with_edited_text(self):
+        from textual.widgets import TextArea
+        from potatui.screens.logger_modals import ScratchpadModal
+
+        async def action(pilot):
+            pilot.app.screen.query_one("#scratch-area", TextArea).text = "new note\nline 2"
+            await pilot.press("escape")
+
+        assert self._run_modal(ScratchpadModal(""), action) == "new note\nline 2"
+
+    def test_ctrl_s_dismisses_with_edited_text(self):
+        from textual.widgets import TextArea
+        from potatui.screens.logger_modals import ScratchpadModal
+
+        async def action(pilot):
+            pilot.app.screen.query_one("#scratch-area", TextArea).text = ""
+            await pilot.press("ctrl+s")
+
+        assert self._run_modal(ScratchpadModal("old note"), action) == ""

@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 
 from textual import events, on, work
 from textual.app import ComposeResult
+from textual.binding import Binding
 from textual.containers import Container, Horizontal, ScrollableContainer, Vertical, VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import (
@@ -23,6 +24,7 @@ from textual.widgets import (
     Rule,
     Select,
     Static,
+    TextArea,
 )
 
 from potatui.adif import freq_to_band
@@ -1375,6 +1377,68 @@ class ChangeOperatorModal(ModalScreen):
     def on_key(self, event) -> None:
         if event.key == "escape":
             self.dismiss(None)
+
+
+# ---------------------------------------------------------------------------
+# Scratchpad Modal
+# ---------------------------------------------------------------------------
+
+
+class ScratchpadModal(ModalScreen[str | None]):
+    """Per-activation free-form notepad."""
+
+    BINDINGS = [
+        Binding("escape", "save_close", "Save & close"),
+        Binding("ctrl+s", "save_close", "Save & close"),
+    ]
+
+    CSS = """
+    ScratchpadModal {
+        align: center middle;
+    }
+    #scratch-box {
+        width: 80%;
+        max-width: 100;
+        height: 80%;
+        max-height: 30;
+        border: solid $primary;
+        background: $surface;
+        padding: 1 2;
+    }
+    #scratch-title {
+        text-align: center;
+        text-style: bold;
+        color: $primary;
+        margin-bottom: 1;
+    }
+    #scratch-area {
+        height: 1fr;
+    }
+    #scratch-hint {
+        color: $text-muted;
+        text-align: right;
+        margin-top: 1;
+    }
+    """
+
+    def __init__(self, initial_text: str, context: str = "") -> None:
+        super().__init__()
+        self._initial_text = initial_text
+        # NB: do not name this `_context` — that shadows Textual's internal
+        # MessagePump._context() context manager and hangs the app.
+        self._title = f"Scratchpad — {context}" if context else "Scratchpad"
+
+    def compose(self) -> ComposeResult:
+        with Container(id="scratch-box"):
+            yield Static(self._title, id="scratch-title")
+            yield TextArea(self._initial_text, id="scratch-area")
+            yield Static("Esc or Ctrl+S — save & close", id="scratch-hint")
+
+    def on_mount(self) -> None:
+        self.query_one("#scratch-area", TextArea).focus()
+
+    def action_save_close(self) -> None:
+        self.dismiss(self.query_one("#scratch-area", TextArea).text)
 
 
 # ---------------------------------------------------------------------------
