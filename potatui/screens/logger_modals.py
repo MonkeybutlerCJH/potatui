@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from textual import events, on, work
 from textual.app import ComposeResult
@@ -1391,6 +1391,7 @@ class ScratchpadModal(ModalScreen[str | None]):
     BINDINGS = [
         Binding("f2", "insert_call", "Insert call"),
         Binding("f3", "insert_freq", "Insert freq"),
+        Binding("f4", "insert_time", "Insert time"),
         Binding("escape", "save_close", "Save & close"),
         Binding("ctrl+s", "save_close", "Save & close"),
     ]
@@ -1430,21 +1431,27 @@ class ScratchpadModal(ModalScreen[str | None]):
         context: str = "",
         get_callsign: Callable[[], str] | None = None,
         get_freq: Callable[[], str] | None = None,
+        get_timestamp: Callable[[], str] | None = None,
     ) -> None:
         super().__init__()
         self._initial_text = initial_text
         self._get_callsign = get_callsign
         self._get_freq = get_freq
+        self._get_timestamp = get_timestamp or self._default_timestamp
         # NB: do not name this `_context` — that shadows Textual's internal
         # MessagePump._context() context manager and hangs the app.
         self._title = f"Scratchpad — {context}" if context else "Scratchpad"
+
+    @staticmethod
+    def _default_timestamp() -> str:
+        return datetime.now(UTC).strftime("%Y-%m-%d %H:%MZ")
 
     def compose(self) -> ComposeResult:
         with Container(id="scratch-box"):
             yield Static(self._title, id="scratch-title")
             yield TextArea(self._initial_text, id="scratch-area")
             yield Static(
-                "F2 insert call · F3 insert freq · Esc or Ctrl+S — save & close",
+                "F2 call · F3 freq · F4 time · Esc or Ctrl+S — save & close",
                 id="scratch-hint",
             )
 
@@ -1462,6 +1469,9 @@ class ScratchpadModal(ModalScreen[str | None]):
 
     def action_insert_freq(self) -> None:
         self._insert(self._get_freq)
+
+    def action_insert_time(self) -> None:
+        self._insert(self._get_timestamp)
 
     def action_save_close(self) -> None:
         self.dismiss(self.query_one("#scratch-area", TextArea).text)

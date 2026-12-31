@@ -705,3 +705,54 @@ class TestScratchpadInsertShortcuts:
                 assert area.text == "K1ABC7074.0"
 
         _run_async(run())
+
+
+class TestScratchpadTimeShortcut:
+    def _run(self, modal, action):
+        from textual.app import App, ComposeResult
+        from textual.widgets import Static
+
+        class _TestApp(App):
+            CSS = ""
+
+            def compose(self) -> ComposeResult:
+                yield Static("")
+
+            def on_mount(self) -> None:
+                self.push_screen(modal)
+
+        async def run():
+            async with _TestApp().run_test(size=(120, 40)) as pilot:
+                await pilot.pause(0.2)
+                await action(pilot)
+                await pilot.pause(0.1)
+
+        return _run_async(run())
+
+    def test_f4_inserts_timestamp_at_cursor(self):
+        from textual.widgets import TextArea
+        from potatui.screens.logger_modals import ScratchpadModal
+
+        async def action(pilot):
+            area = pilot.app.screen.query_one("#scratch-area", TextArea)
+            area.text = "heard at  now"
+            area.cursor_location = (0, 9)
+            await pilot.press("f4")
+            assert area.text == "heard at 2026-12-31 14:25Z now"
+
+        self._run(
+            ScratchpadModal("", get_timestamp=lambda: "2026-12-31 14:25Z"),
+            action,
+        )
+
+    def test_default_timestamp_is_utc_formatted(self):
+        import re
+        from textual.widgets import TextArea
+        from potatui.screens.logger_modals import ScratchpadModal
+
+        async def action(pilot):
+            area = pilot.app.screen.query_one("#scratch-area", TextArea)
+            await pilot.press("f4")
+            assert re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}Z", area.text)
+
+        self._run(ScratchpadModal(""), action)
